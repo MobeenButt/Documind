@@ -16,13 +16,14 @@ export default function Navbar() {
 
   // Real API health check on mount
   useEffect(() => {
+    if (!user) return
     checkHealth()
       .then(() => setApiStatus('ok'))
       .catch(() => setApiStatus('error'))
-  }, [])
+  }, [user])
 
-  const statusColor = apiStatus === 'ok' ? '#34d399' : apiStatus === 'error' ? '#f87171' : '#fbbf24'
-  const statusLabel = apiStatus === 'ok' ? 'API connected' : apiStatus === 'error' ? 'API offline' : 'Connecting...'
+  const statusColor = !user ? '#a78bfa' : apiStatus === 'ok' ? '#34d399' : apiStatus === 'error' ? '#f87171' : '#fbbf24'
+  const statusLabel = !user ? 'Guest' : apiStatus === 'ok' ? 'API connected' : apiStatus === 'error' ? 'API offline' : 'Connecting...'
 
   async function handleSignOut() {
     setDropdown(false)
@@ -89,6 +90,7 @@ export default function Navbar() {
           {statusLabel}
         </div>
 
+        {!user && <button className="btn-primary" onClick={() => navigate('/auth')}>Sign in</button>}
         {/* User dropdown — only if logged in */}
         {user && (
           <div style={{ position: 'relative' }}>

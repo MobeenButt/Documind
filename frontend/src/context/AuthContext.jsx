@@ -7,7 +7,7 @@
  * for the Authorization header even when localStorage is blocked.
  */
 
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { signup as apiSignup, login as apiLogin, setToken, clearToken, getToken } from '../services/api'
 
 const USER_KEY = 'documind_user'
@@ -51,15 +51,23 @@ export function AuthProvider({ children }) {
     setLoading(false)
   }, [])
 
+  // A slow login must not replace a guest session after the user leaves /auth.
+  const attempt = useRef(0)
+  function continueAsGuest() {
+    attempt.current++
+  }
+
   async function signUp(email, password) {
+    const current = ++attempt.current
     const data = await apiSignup(email, password)
-    persist(data)
+    if (current === attempt.current) persist(data)
     return data
   }
 
   async function signIn(email, password) {
+    const current = ++attempt.current
     const data = await apiLogin(email, password)
-    persist(data)
+    if (current === attempt.current) persist(data)
     return data
   }
 
@@ -77,7 +85,7 @@ export function AuthProvider({ children }) {
     saveUser(data.user)
   }
 
-  const value = { user, token, loading, signUp, signIn, signOut }
+  const value = { user, token, loading, signUp, signIn, signOut, continueAsGuest }
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

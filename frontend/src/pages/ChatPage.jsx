@@ -9,9 +9,13 @@ import AuroraBackground from '../components/AuroraBackground'
 import LoadingSpinner from '../components/LoadingSpinner'
 import CitationBadge from '../components/CitationBadge'
 import Navbar from '../components/Navbar'
-import { sendMessage, getChatHistory, checkIngestStatus } from '../services/api'
+import { useAuth } from '../context/AuthContext'
+import * as api from '../services/api'
+import * as local from '../services/guest'
 
 export default function ChatPage() {
+  const guest = !useAuth().user
+  const { sendMessage, getChatHistory, checkIngestStatus } = guest ? local : api
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -204,10 +208,10 @@ export default function ChatPage() {
             {/* Suggested questions */}
             <div>
               <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 }}>
-                Try asking
+                {guest ? 'Try a keyword' : 'Try asking'}
               </p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                {['What is the main topic?', 'Summarize this document', 'What are the key points?'].map(q => (
+                {(guest ? ['Introduction', 'Results', 'Conclusion'] : ['What is the main topic?', 'Summarize this document', 'What are the key points?']).map(q => (
                   <motion.button
                     key={q}
                     onClick={() => { setInput(q); inputRef.current?.focus() }}
@@ -227,7 +231,7 @@ export default function ChatPage() {
             {/* Model badge */}
             <div style={{ padding: '7px 11px', borderRadius: 9, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', fontSize: '0.7rem', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', display: 'flex', alignItems: 'center', gap: 6 }}>
               <Sparkles size={10} color="var(--accent)" />
-              Powered by Groq LLM
+              {guest ? 'Local keyword search' : 'Powered by Groq LLM'}
             </div>
           </motion.aside>
 
@@ -266,8 +270,7 @@ export default function ChatPage() {
                     fontSize: '0.83rem', color: 'var(--text-secondary)',
                     lineHeight: 1.6, maxWidth: 320, marginBottom: 20,
                   }}>
-                    This document exists in history but hasn't been ingested into the vector database.
-                    You need to re-upload and process it before chatting.
+                    {guest ? 'Open the PDF again to search in this tab.' : 'Please upload and process this document again.'}
                   </p>
                   <button
                     onClick={() => navigate('/')}
@@ -308,10 +311,10 @@ export default function ChatPage() {
                     <Sparkles size={26} color="#a78bfa" strokeWidth={1.5} />
                   </motion.div>
                   <p style={{ fontFamily: 'var(--font-display)', fontSize: '1.05rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
-                    Ask anything about this document
+                    {guest ? 'Search this PDF' : 'Ask anything about this document'}
                   </p>
                   <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', maxWidth: 300, lineHeight: 1.5 }}>
-                    Answers come with exact page citations from your PDF.
+                    {guest ? 'Enter keywords to find passages with page numbers.' : 'Answers come with exact page citations from your PDF.'}
                   </p>
                 </motion.div>
               )}
@@ -368,7 +371,7 @@ export default function ChatPage() {
                     value={input}
                     onChange={e => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    placeholder={notIngested ? "Document not processed — upload again" : "Ask anything about this document..."}
+                    placeholder={notIngested ? "Document not processed — upload again" : guest ? "Search PDF keywords..." : "Ask anything about this document..."}
                     rows={1}
                     disabled={notIngested}
                     style={{ flex: 1, background: 'none', border: 'none', outline: 'none', color: 'var(--text-primary)', fontFamily: 'var(--font-body)', fontSize: '0.9rem', lineHeight: 1.5, resize: 'none', maxHeight: 120, overflowY: 'auto' }}

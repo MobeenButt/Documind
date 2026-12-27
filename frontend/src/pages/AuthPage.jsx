@@ -9,7 +9,7 @@ import { useAuth } from '../context/AuthContext'
 
 export default function AuthPage() {
   const navigate = useNavigate()
-  const { signIn, signUp } = useAuth()
+  const { signIn, signUp, continueAsGuest } = useAuth()
 
   const [mode, setMode] = useState('login') // 'login' | 'register'
   const [email, setEmail] = useState('')
@@ -36,10 +36,8 @@ export default function AuthPage() {
     try {
       if (mode === 'login') {
         await signIn(email, password)
-        navigate('/', { replace: true })
       } else {
         await signUp(email, password)
-        navigate('/', { replace: true })
       }
     } catch (err) {
       const msg = (err.message || '').toLowerCase()
@@ -238,6 +236,8 @@ export default function AuthPage() {
               }
             </motion.button>
           </form>
+          <button type="button" className="btn-secondary" style={{ width: '100%', marginTop: 12 }}
+            onClick={() => { continueAsGuest(); navigate('/') }}>Continue as guest</button>
 
           {/* Mode toggle */}
           <div style={{

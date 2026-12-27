@@ -11,7 +11,9 @@ import AuroraBackground from '../components/AuroraBackground'
 import GlassCard from '../components/GlassCard'
 import LoadingSpinner from '../components/LoadingSpinner'
 import Navbar from '../components/Navbar'
-import { uploadPDF, getDocuments, deleteDocument } from '../services/api'
+import { useAuth } from '../context/AuthContext'
+import * as api from '../services/api'
+import * as local from '../services/guest'
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function formatDate(iso) {
@@ -26,6 +28,9 @@ function formatSize(mb) {
 }
 
 export default function UploadPage() {
+  const { user, signOut } = useAuth()
+  const guest = !user
+  const { uploadPDF, getDocuments, deleteDocument } = guest ? local : api
   const navigate = useNavigate()
 
   // ── Upload state machine ──────────────────────────────────────────────────
@@ -39,7 +44,7 @@ export default function UploadPage() {
   const [deletingId, setDeletingId] = useState(null)
 
   // ── Load document history on mount ───────────────────────────────────────
-  useEffect(() => { fetchDocuments() }, [])
+  useEffect(() => { fetchDocuments() }, [guest])
 
   async function fetchDocuments() {
     setLoadingDocs(true)
@@ -393,7 +398,7 @@ export default function UploadPage() {
               }}
             >
               <Sparkles size={13} />
-              RAG-powered document intelligence
+              {guest ? 'Guest mode / Local search' : 'RAG-powered document intelligence'}
             </motion.div>
 
             <h1 style={{
@@ -405,7 +410,7 @@ export default function UploadPage() {
               marginBottom:  14,
               color:         'var(--text-primary)',
             }}>
-              Chat with any{' '}
+              {guest ? 'Search a ' : 'Chat with any '}
               <span style={{
                 background: 'linear-gradient(135deg, #a78bfa, #38bdf8)',
                 WebkitBackgroundClip: 'text',
@@ -415,8 +420,9 @@ export default function UploadPage() {
             </h1>
 
             <p style={{ fontSize: '1rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-              Upload a PDF and ask anything in natural language.
-              Get answers with exact page citations.
+               {guest ? 'Search selectable PDF text in this tab. Files stay on your device. Sign in for AI answers and saved documents.'
+                : 'Upload a PDF and ask anything in natural language. Get answers with exact page citations.'}
+              {!guest && <button className="btn-secondary" onClick={() => signOut()}>Sign out and use guest mode</button>}
             </p>
           </motion.div>
 
@@ -482,12 +488,12 @@ export default function UploadPage() {
               <AnimatePresence mode="wait">
                 {isSuccess ? (
                   <motion.div key="ok-t" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ textAlign: 'center' }}>
-                    <p style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '1rem', color: '#34d399', marginBottom: 4 }}>Upload successful!</p>
+                    <p style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '1rem', color: '#34d399', marginBottom: 4 }}>{guest ? 'PDF opened' : 'Upload successful!'}</p>
                     <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>Redirecting to processing...</p>
                   </motion.div>
                 ) : isUploading ? (
                   <motion.div key="upl-t" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ textAlign: 'center' }}>
-                    <p style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '1rem', color: 'var(--text-primary)', marginBottom: 4 }}>Uploading...</p>
+                    <p style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: '1rem', color: 'var(--text-primary)', marginBottom: 4 }}>{guest ? 'Reading PDF...' : 'Uploading...'}</p>
                     <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Extracting text from PDF</p>
                   </motion.div>
                 ) : file ? (
@@ -529,8 +535,8 @@ export default function UploadPage() {
                     style={{ flex: 1, padding: '12px', fontSize: '0.9rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, opacity: isUploading ? 0.7 : 1 }}
                   >
                     {isUploading
-                      ? <><LoadingSpinner variant="ring" size={15} color="white" />Uploading...</>
-                      : <><Upload size={15} />Upload & Analyze</>}
+                      ? <><LoadingSpinner variant="ring" size={15} color="white" />{guest ? 'Reading PDF...' : 'Uploading...'}</>
+                      : <><Upload size={15} />{guest ? 'Open & Search' : 'Upload & Analyze'}</>}
                   </motion.button>
                   {!isUploading && (
                     <motion.button onClick={reset} whileTap={{ scale: 0.97 }}
@@ -548,7 +554,7 @@ export default function UploadPage() {
             initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}
             style={{ display: 'flex', gap: 10, marginTop: 24, flexWrap: 'wrap', justifyContent: 'center' }}
           >
-            {['Instant answers', 'Page citations', 'Secure & private'].map(text => (
+            {[guest ? 'Keyword search' : 'Instant answers', 'Page citations', 'Secure & private'].map(text => (
               <div key={text} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 999, background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
                 {text}
               </div>

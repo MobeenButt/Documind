@@ -6,14 +6,16 @@ import AuroraBackground from '../components/AuroraBackground'
 import GlassCard from '../components/GlassCard'
 import LoadingSpinner from '../components/LoadingSpinner'
 import Navbar from '../components/Navbar'
-import { ingestDocument } from '../services/api'
+import { useAuth } from '../context/AuthContext'
+import * as api from '../services/api'
+import * as local from '../services/guest'
 
 // ─── Processing Steps ─────────────────────────────────────────────────────────
 // Each step represents a real backend operation.
 // They animate in sequence — gives user a sense of progress
 // even though the actual call is one POST /ingest/ request.
 
-const STEPS = [
+const serverSteps = [
   {
     id: 'extract',
     icon: FileText,
@@ -44,7 +46,12 @@ const STEPS = [
   },
 ]
 
+const guestSteps = [{ id: 'save', icon: Database, label: 'Preparing local search', detail: 'Saving passages in this tab', color: '#34d399' }]
+
 export default function ProcessingPage() {
+  const guest = !useAuth().user
+  const STEPS = guest ? guestSteps : serverSteps
+  const { ingestDocument } = guest ? local : api
   const location  = useLocation()
   const navigate  = useNavigate()
 
@@ -69,6 +76,8 @@ export default function ProcessingPage() {
 
     // Step animation runs on a timer — purely visual, independent of API
     // Each step shows for ~1.8s, giving a sense of progress
+    let cancelled = false
+    let redirect
     const stepTimers = STEPS.map((_, i) =>
       setTimeout(() => setActiveStep(i), i * 1800)
     )
@@ -76,12 +85,13 @@ export default function ProcessingPage() {
     // Actual API call — POST /ingest/{doc_id}
     ingestDocument(doc_id)
       .then((result) => {
+        if (cancelled) return
         setIngestResult(result)
         setActiveStep(STEPS.length)  // all steps done
         setStatus('success')
 
         // Navigate to chat after brief success display
-        setTimeout(() => {
+        redirect = setTimeout(() => {
           navigate('/chat', {
             state: {
               doc_id,
@@ -98,7 +108,7 @@ export default function ProcessingPage() {
         setStatus('error')
       })
 
-    return () => stepTimers.forEach(clearTimeout)
+    return () => { cancelled = true; clearTimeout(redirect); stepTimers.forEach(clearTimeout) }
   }, [doc_id])
 
   if (!doc_id) return null
@@ -172,7 +182,7 @@ export default function ProcessingPage() {
                     color: '#34d399',
                     marginBottom: 6,
                   }}>
-                    Ready to chat!
+                    {guest ? 'Ready to search!' : 'Ready to chat!'}
                   </h2>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
                     {ingestResult?.total_chunks} chunks indexed ·{' '}
@@ -217,7 +227,7 @@ export default function ProcessingPage() {
                     Processing document
                   </h2>
                   <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                    This takes 10–30 seconds for most PDFs
+                    {guest ? 'Preparing passages in this tab' : 'This takes 10-30 seconds for most PDFs'}
                   </p>
                 </motion.div>
               )}
